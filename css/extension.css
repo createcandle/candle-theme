@@ -987,6 +987,7 @@ body #main-menu #things-menu-item{
 	align-items: center;
 	justify-content: center;
 	text-align: center;
+    line-height:1.6rem;
 }
 
 #groups span.thing-title:hover,
@@ -1014,7 +1015,8 @@ body #main-menu #things-menu-item{
 	display:block;
 }
 
-.thing webthing-level-property.component::part(unit){
+.thing webthing-level-property.component::part(unit),
+webthing-number-property[min][max][step].component::part(unit){
     position: absolute;
     top: .7rem;
     right: calc(50% - 6rem);
@@ -1447,7 +1449,8 @@ webthing-light-capability::part(label){
 }
 */
 
-webthing-level-property.component::part(number){
+webthing-level-property.component::part(number),
+webthing-number-property[min][max][step].component::part(input){
     margin-bottom:10px;
     height:auto;
     min-width:7rem;
@@ -1459,8 +1462,14 @@ webthing-level-property.component::part(number){
     border-bottom: 1px dashed rgba(255, 255, 255, .3);
 	border-radius:0;
 }
+webthing-number-property[min][max][step].component::part(input){
+    font-size:1.6rem;
+    margin: 0.5rem 0;
+    
+}
 
-webthing-level-property.component::part(number):focus{
+webthing-level-property.component::part(number):focus,
+webthing-number-property.component::part(input):focus{
 	border: 1px dashed rgba(255, 255, 255, .3);
 	border-radius:0.5rem;
 }
@@ -1602,7 +1611,7 @@ webthing-brightness-property.component::part(slider),
     --widget-lighter: color-mix(in sRGB, var(--extension-candle-theme-slider-background-color) 50%, #fff);
     --transparent: color-mix(in sRGB, var(--extension-candle-theme-slider-foreground-color) 0%, #0000);
     appearance: none;
-    width: calc(100% - 3rem);
+    width: calc(100% - 2rem);
     height: 4rem;
     border-radius: 2rem;
     overflow: hidden;
@@ -3622,6 +3631,7 @@ body.exhibit-mode .localization-item
 		box-shadow: rgba(0, 0, 0, 0.15) 0px -50px 36px -28px inset;
 	}
 
+    #things.single-thing webthing-temperature-property[data-unit="°C"].component::part(value),
     #things.single-thing webthing-numeric-label-property[data-unit="%"].component::part(value){
         font-size: 3.5rem;
     }
