@@ -204,16 +204,7 @@
 				}
 			}
 
-
-			/*
-			if (localStorage.getItem("smallKeyboard") === null) {
-			  console.log('no smallKeyboard in local storage');
-			}
-			else{
-			  document.body.style.backgroundColor = "orange";
-			}
-			*/
-
+			
 			if(document.getElementById('virtualKeyboardChromeExtension') != null){
 				document.body.classList.add('kiosk');
 				this.kiosk = true;
@@ -1252,13 +1243,13 @@
 	                        }
                     
 	                    }
-	                    catch(e){
-	                        console.error("Error looping over logs while making quick filter buttons: ", e);
+	                    catch(err){
+	                        console.error("candle theme: caught error looping over logs while making quick filter buttons: ", err);
 	                    }
                 
 	                } // end of looping over logs
 	                if(this.debug){
-	                    console.log("quick buttons_data: ", buttons_data);
+	                    console.log("candle theme debug: quick buttons_data: ", buttons_data);
 	                }
                 
 	                // Find out if it's useful to show buttons
@@ -1270,7 +1261,7 @@
 	                    }
 	                }
 	                if(this.debug){
-	                    console.log("buttons_with_multiple_logs_count: ", buttons_with_multiple_logs_count);
+	                    console.log("candle theme debug: buttons_with_multiple_logs_count: ", buttons_with_multiple_logs_count);
 	                }
                 
             
@@ -1389,27 +1380,11 @@
 	                    //console.log("log", l);
 	                    //console.log("q log: ", logs[l] );
 	                    //const log = logs[l];
-	                    // selectedCapability
                 
 	                    try{
                     
 	                        for(let t = 0; t < things.length; t++){
 	                            //console.log("thing: ", things[t]);
-                            
-	                            /*
-	                            var forms_type = "forms";
-	                            if( typeof things[t].links != 'undefined' ){
-	                                forms_type = "links";
-	                            }
-	                            */
-	                            /*
-	                            var forms_type = "links";
-	                            if( typeof things[t].forms != 'undefined' ){
-	                                forms_type = "forms";
-	                            }
-	                            console.log("forms_type: ", forms_type);
-	                            */
-                            
 	                            //console.log("things[t][forms_type][0]['href']: ", things[t][forms_type][0]['href']);
 	                            if( things[t]['href'].endsWith("/" + logs[l]['thing']) ){
                                 
@@ -1559,13 +1534,6 @@
 	                        }
                         
 	                    }
-	                    /*
-	                    setTimeout(() => {
-	                        if(document.getElementById('candle-theme-quick-log-filter-container') != null){
-	                            document.getElementById('candle-theme-quick-log-filter-container').style.display = 'block';
-	                        }
-	                    }, 1000);
-	                    */
                     
                     
 	                }
@@ -1614,20 +1582,7 @@
 	        if(this.debug){
 	            //console.log("in checkProperties. device_id: ", device_id);
 	        }
-	        /*
-	        if(Date.now < this.last_check_properties + 100){
-	            // not enough time has passed.
-	            //console.log("Ignoring request to checkProperties since the last request was "  + (Date.now - this.last_check_properties) + " millisecond ago.");
-	            if(this.check_properties_scheduled == false){
-	                // But no extra check was scheduled either. Doing that now.
-	                //console.log("scheduling another properties upgrade for a bit later");
-	                this.check_properties_scheduled = true;
-	                 window.setTimeout(() => { 
-	                     this.checkProperties();
-	                 },101);
-	            }
-	        }
-	        */
+	        
 	        if(window.location.pathname == '/things'){
 	            //console.log("check_properties was called on /things, stopping");
 	            return;
@@ -2958,32 +2913,13 @@
 		
 	        const search_input = document.getElementById('candle-theme-things-search-input');
 	        if(search_input != null){
-	            /*
-	            if(document.activeElement !== search_input){
-	                //console.log("giving focus");
-	                search_input.focus();
-	            }
-	            */
-            
 	            // This listener seems to sometimes disappear...
 	            search_input.onsearch = () => {
 	                //console.log("on-search");
 	                this.things_overview_search(8); // simulate backspace
 	            };
 	        }
-	        /*
-	        else{
-	            setTimeout(() => {
-	                if(search_input != null){
-	                    if(document.activeElement !== search_input){
-	                        //console.log("giving focus");
-	                        search_input.focus();
-	                    }
-	                }
-	            }, 100);
-	        }
-	        */
-		
+	        
 		
 		
 		
@@ -2992,21 +2928,6 @@
 			//
 		
 			if(things_filter_buttons_container == null){
-			
-				/*
-	            var things_filter_buttons_data = {
-	                        'All':[{'thing':'fake1','property':'fake1'},{'thing':'fake2','property':'fake2'}],
-	                        'Lights':[],
-	                        'Switches':[],
-	                        'Sensors':[],
-	                        'Energy':[],
-							'Presence':[],
-							'Climate':[],
-							'Health':[],
-							'Security':[],
-							'Media':[]
-	                        };
-				*/
 			
 	            things_filter_buttons_container = document.createElement('div');
 	            things_filter_buttons_container.setAttribute("id", "candle-theme-things-filter-buttons-container");
@@ -3018,21 +2939,6 @@
                 
 	                    for(let t = 0; t < things.length; t++){
 	                        //console.log("thing: ", things[t]);
-                        
-	                        /*
-	                        var forms_type = "forms";
-	                        if( typeof things[t].links != 'undefined' ){
-	                            forms_type = "links";
-	                        }
-	                        */
-	                        /*
-	                        var forms_type = "links";
-	                        if( typeof things[t].forms != 'undefined' ){
-	                            forms_type = "forms";
-	                        }
-	                        console.log("forms_type: ", forms_type);
-	                        */
-                        
 	                        //console.log("things[t][forms_type][0]['href']: ", things[t][forms_type][0]['href']);
                         
 							const thing_id = things[t]['href'].substring(things[t]['href'].lastIndexOf('/') + 1);
