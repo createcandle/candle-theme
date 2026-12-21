@@ -92,7 +92,7 @@
     }
   },
   "short_name": "ctheme",
-  "version": "2.7.20",
+  "version": "2.8.0",
   "web_accessible_resources": [
     "css/*.css",
     "js/*.js",
