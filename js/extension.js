@@ -58,13 +58,6 @@
 			});
 			*/
 
-			var last_active_tag_type = null;
-			setTimeout(() => {
-			  if(document.activeElement != last_active_tag_type){
-				  last_active_tag_type = document.activeElement;
-				  //console.log("document.activeElement changed to: ", document.activeElement);
-			  }
-			},1000);
 
 
 			document.body.classList.add(location.protocol.replace(':',''));
@@ -146,7 +139,7 @@
 
 			this.things; // later holds data from window.API.getThings()
 
-			this.check_properties_scheduled == false;
+			this.check_properties_scheduled = false;
 			this.devices_with_logs = [];
 			this.api_logs; // later becomes array
 			this.log_collections = {};
@@ -217,15 +210,15 @@
 					//console.log(e);
 
 
-					if(event.target.classList.contains('addon-settings-license')){
+					if(e.target.classList.contains('addon-settings-license')){
 					  //console.log("clicked on a license link on the settings page");
 					  e.preventDefault();
 					  alert("Sorry, you cannot open links to other websites here. Connect with a browser on your phone, tablet or computer instead.");
 					}
 
-					else if(event.target.tagName.toLowerCase() === 'a'){
+					else if(e.target.tagName.toLowerCase() === 'a'){
 					  //console.log("click on an A tag");
-					  if( event.target.getAttribute("target") == "_blank"){
+					  if( e.target.getAttribute("target") == "_blank"){
 					      e.preventDefault();
 					      //console.log("Blocking external link from opening since kiosk mode is active");
 					      alert("Sorry, you cannot open links to other websites here. Connect with a browser on your phone, tablet or computer instead.");
@@ -342,14 +335,14 @@
 				else if(document.location.href.indexOf('/rules/') !== -1){
 					//console.log('keypress at rules:', event);
 					const code = event.keyCode || event.charCode;
-					this.filter_rule_parts_list(code);
+					this.filter_rule_parts_list(code, event.key);
 				
 				}
 				else if(document.location.href.endsWith('/rules')){
 					//console.log('keypress at rules:', event);
 					const code = event.keyCode || event.charCode;
 					//console.log("code: ", code);
-					this.filter_rules_overview(code);
+					this.filter_rules_overview(code, event.key);
 				}
   
   
@@ -361,7 +354,6 @@
       
 			try{
 				document.getElementById('create-log-save-button').addEventListener('click', () => {
-					console.log("create-log-save-button clicked");
 					if(this.debug){
 					  console.log("a new log was added");
 					}
@@ -415,9 +407,7 @@
 			// This is for the virtual keyboard
 			document.getElementById('network-settings-wifi-password').addEventListener('keyup', () => {
 				//console.log("document.getElementById('network-settings-wifi-password').value.length: ", document.getElementById('network-settings-wifi-password').value.length);
-				if(document.getElementById('network-settings-wifi-password').value.length > 7){
-					document.getElementById('network-settings-wifi-connect').disabled = false;
-				}
+				document.getElementById('network-settings-wifi-connect').disabled = !(document.getElementById('network-settings-wifi-password').value.length > 7);
 			});           
 
 
@@ -532,6 +522,10 @@
 	            if(body.background_color == ""){
 	                body.background_color = 'transparent';
 	                document.querySelector ("html").style.backgroundColor = 'transparent';
+	                document.body.style.backgroundColor = '';
+	                if(document.querySelector("#main-menu") != null){
+	                    document.querySelector("#main-menu").style.backgroundColor = '';
+	                }
 	                //document.querySelector ("#main-menu").style.backgroundColor = 'transparent';
 	                try{
 	                    localStorage.removeItem('background_color');
@@ -598,8 +592,13 @@
 	        }
         
 	        if(typeof body.show_groups_first != 'undefined'){
-	            this.show_groups_first = body.show_groups_first
-	            document.body.classList.add('groups-first');
+	            this.show_groups_first = body.show_groups_first;
+	            if(body.show_groups_first){
+	                document.body.classList.add('groups-first');
+	            }
+	            else{
+	                document.body.classList.remove('groups-first');
+	            }
 	        }
         
         
@@ -694,9 +693,14 @@
 		                //this.addShadowMutationsListener();
 		                if(just_arrived){
 		                    //console.log("using promise");
-		                    this.update_logs_list().then(() => {
+	                    this.update_logs_list().then(() => {
 		                        //console.log("then add links to logs:");
 		                        this.add_link_to_logs();
+		                    })
+		                    .catch((err) => {
+		                        if(this.debug){
+		                            console.warn("candle theme debug: could not load logs list: ", err);
+		                        }
 		                    });
 		                }
 		                else{
@@ -1327,226 +1331,6 @@
 
 
 
-		//
-		//  THINGS FILTER
-		//
-	
-
-	    create_quick_thing_filter_buttons(logs,things){
-	        if(this.debug){
-	            console.log("in create_quick_thing_filter_buttons");
-	        }
-	        try{
-            
-	            if(typeof things == 'undefined'){
-	                if(this.debug){
-	                    console.log("theme: create_quick_log_filter_buttons: things was not yet defined? Aborting");
-	                }
-	                return;
-	            }
-            
-	            if(logs.length > 5){
-	                //console.log("enough logs to show filter buttons");
-	                var buttons_data = {
-	                            'All':[{'thing':'fake1','property':'fake1'},{'thing':'fake2','property':'fake2'}],
-	                            'Temperature':[],
-	                            'Humidity':[],
-	                            'Moisture':[],
-	                            'Air':[],
-	                            'Lux':[],
-	                            'Watt':[],
-	                            'kWh':[],
-	                            'Battery':[]
-	                            };
-            
-	                // Create quick filter buttons container if it doesn't exist yet.
-	        		var quick_log_filter_container = document.getElementById("candle-theme-quick-log-filter-container");
-	        		if(quick_log_filter_container == null){
-	        			if(this.debug){
-	                        console.log("creating quick logs filter container");            
-	        			}
-	                    //const logs_view = document.getElementById("logs-view");
-                
-	        			var quick_log_filter_container_el = document.createElement("div");
-	        			quick_log_filter_container_el.setAttribute("id", "candle-theme-quick-log-filter-container");
-	                    document.querySelector('#logs-view .logs').prepend(quick_log_filter_container_el);
-	                    quick_log_filter_container = document.getElementById("candle-theme-quick-log-filter-container");
-	                    if(this.debug){
-	                        //console.log("quick_log_filter_container is now: ", quick_log_filter_container);
-	                    }
-	                }
-            
-	                for(let l = 0; l < logs.length; l++){
-	                    //console.log("log", l);
-	                    //console.log("q log: ", logs[l] );
-	                    //const log = logs[l];
-                
-	                    try{
-                    
-	                        for(let t = 0; t < things.length; t++){
-	                            //console.log("thing: ", things[t]);
-	                            //console.log("things[t][forms_type][0]['href']: ", things[t][forms_type][0]['href']);
-	                            if( things[t]['href'].endsWith("/" + logs[l]['thing']) ){
-                                
-	                                const thing_title = things[t].title;
-	                                //console.log("found matching log thing");
-	                                const property_keys = Object.keys(things[t]['properties']);
-	                                for(let p = 0; p < property_keys.length; p++){
-	                                    const prop = things[t]['properties'][ property_keys[p] ];
-                                    
-	                                    var forms_type = "links";
-	                                    if( typeof prop.forms != 'undefined' ){
-	                                        forms_type = "forms";
-	                                    }
-                                    
-	                                    if( prop[forms_type][0]['href'].endsWith("/" + logs[l]['property']) ){
-                                        
-	                                        if(this.debug){
-	                                            //console.log("quick logs filter: found property");
-	                                            console.log("prop.title: ", prop.title);
-	                                            console.log("prop.unit: ", prop.unit);
-	                                        }
-                                        
-	                                        var button_type = null;
-                                        
-	                                        if(typeof prop.unit != 'undefined'){
-                                            
-	                                            //console.log("prop_unit_lower: ", prop_unit_lower);
-	                                            if(prop_unit_lower == 'kwh'){
-	                                                button_type = 'kWh';
-	                                            }
-	                                            else if(prop_unit_lower == 'w'){
-	                                                button_type = 'Watt';
-	                                            }
-	                                            else if(prop_unit_lower.startsWith('degree') ){
-	                                                button_type = 'Temperature';
-	                                            }
-	                                            else if(prop_unit_lower.startsWith('µg/m') || prop_unit_lower == 'ppm'){
-	                                                button_type = 'Air';
-	                                            }
-	                                            else if(prop_unit_lower == 'lx' || prop_unit_lower == 'lux'){
-	                                                button_type = 'Lux'; //buttons_data['Lux'].push( logs[l] );
-	                                            }
-	                                            // Percentage
-	                                            else if(prop_unit_lower.startsWith('percent')){
-	                                                if(prop.title.toLowerCase().startsWith('battery')){
-	                                                    button_type = 'Battery';
-                                                
-	                                                }
-	                                                else if(prop.title.toLowerCase().indexOf('humidity') != -1){
-	                                                    button_type = 'Humidity';
-	                                                }
-	                                                else if(prop.title.toLowerCase().indexOf('moisture') != -1){
-	                                                    button_type = 'Moisture';
-	                                                }
-	                                            }
-	                                        }
-	                                        else{
-	                                            if(prop.title.toLowerCase().startsWith('voc')){
-	                                                console.log("FOUND VOC");
-	                                                button_type = 'Air';
-	                                            }
-	                                        }
-                                        
-	                                        //console.log("button_type: ", button_type);
-                                        
-	                                        if(button_type != null){
-	                                            if(typeof thing_title != 'undefined' && typeof prop.title != 'undefined'){
-	                                                //console.log("adding to quick filter buttons data");
-	                                                // Add the thing and property of the log that should be shown when this filter button is pressed
-	                                                var push_me = logs[l];
-	                                                push_me['thing_title'] = thing_title;
-	                                                push_me['property_title'] = prop.title;
-	                                                buttons_data[button_type].push( push_me );
-	                                            }
-	                                            else{
-	                                                // In theory some very old addons used "name" instead of title... they are skipped here.
-	                                                if(this.debug){
-	                                                    console.warn("weird, could not add log to quick list. Title attribute of thing or property missing? Ancient addon?");
-	                                                }
-	                                            }
-	                                        }
-                                        
-	                                    }
-                                
-                                    
-                                
-	                                }
-	                            }
-                    
-	                        }
-                    
-	                    }
-	                    catch(e){
-	                        console.error("Error looping over logs while making quick filter buttons: ", e);
-	                    }
-                
-	                } // end of looping over logs
-	                if(this.debug){
-	                    console.log("quick buttons_data: ", buttons_data);
-	                }
-                
-	                // Find out if it's useful to show buttons
-	                const buttons_keys = Object.keys(buttons_data);
-	                var buttons_with_multiple_logs_count = 0;
-	                for(let b = 0; b < buttons_keys.length; b++){
-	                    if( buttons_data[buttons_keys[b]].length > 1 ){
-	                        buttons_with_multiple_logs_count++;
-	                    }
-	                }
-	                if(this.debug){
-	                    console.log("buttons_with_multiple_logs_count: ", buttons_with_multiple_logs_count);
-	                }
-                
-            
-	                // Clear the quick buttons container
-	                quick_log_filter_container.innerHTML = "";
-                
-	                // Actually add the quick filter buttons
-	                if(buttons_with_multiple_logs_count > 1){
-	                    for(let b = 0; b < buttons_keys.length; b++){
-                        
-	                        if( buttons_data[buttons_keys[b]].length > 0 ){
-	                            var button_el = document.createElement('button');
-	                            button_el.classList.add('candle-theme-quick-log-filter-button');
-	                            button_el.classList.add('text-button');
-	                            button_el.innerText = buttons_keys[b];
-	                            button_el.onclick = (event) => {
-	                                if(this.debug){
-	                                    console.log("quick log button clicked. data: ", b, buttons_data[buttons_keys[b]]);
-	                                }
-	                                var logs_to_show = [];
-	                                for(let d = 0; d < buttons_data[buttons_keys[b]].length; d++){
-	                                    if(this.debug){
-	                                        console.log("d: ", d, buttons_data[buttons_keys[b]][d]);
-	                                    }
-                                    
-	                                    //var log_name = buttons_data[buttons_keys[b]][d]['thing_title'] + "-" + buttons_data[buttons_keys[b]][d]['property_title'];
-	                                    //log_name = log_name.replace(/\s/g , "-");
-	                                    //logs_to_show.push(log_name);
-	                                    logs_to_show.push({'thing': buttons_data[buttons_keys[b]][d]['thing'],'property':buttons_data[buttons_keys[b]][d]['property']});
-	                                }
-	                                this.filter_these_logs(logs_to_show);
-                            
-	                            };
-	                            quick_log_filter_container.appendChild(button_el);
-	                            //console.log("should be appended");
-	                        }
-                        
-	                    }
-                    
-                    
-	                }
-                
-                
-            
-	            }
-            
-	        }catch(e){
-	            console.error("theme: error in create_quick_log_filter_buttons: ", e);
-	        }
-        
-	    }
 
 
 
@@ -1647,7 +1431,7 @@
 	                            try{
 	                                if(on_new_page){
 	                                    //console.log("check_properties: on_new_page was true. Attaching listeners.");
-	                                    var element_to_observe = document.querySelector('[id$="' + property_name + '"]');
+	                                    var element_to_observe = this.find_property_element(property_name);
 	                                    if(element_to_observe != null){
 	                                        const shadow_to_observe = element_to_observe.shadowRoot;
 	                                        this.shadow_observer.observe( shadow_to_observe, {childList: true, subtree:true} ); // attributes: true, 
@@ -1736,10 +1520,22 @@
 	    }
 
 	    // helper function for checkProperties that set the target to ... if the API returns a 500 error (meaning the value doesn't exist)
+	    // Finds the element of a property on a thing detail page. Prefers an id ending in "-name", so that
+	    // a property called "temperature" does not match the element of "target_temperature".
+	    find_property_element(property_name){
+	        const escaped_name = (window.CSS && typeof CSS.escape == 'function') ? CSS.escape(property_name) : String(property_name).replace(/["\\]/g, '\\$&');
+	        let el = document.querySelector('[id$="-' + escaped_name + '"]');
+	        if(el == null){
+	            el = document.querySelector('[id$="' + escaped_name + '"]');
+	        }
+	        return el;
+	    }
+
+
 	    modify_property_ui(property_name, desire=false){
 	        //console.log("in modify_property_ui. property_name: " + property_name);
 	        //var bad_element = document.querySelector('[data-name="' + property_name + '"]');
-	        var bad_element = document.querySelector('[id$="' + property_name + '"]');
+	        var bad_element = this.find_property_element(property_name);
 	        //console.log(bad_element);
 	        /*
 	        if(bad_element == null){
@@ -1760,6 +1556,9 @@
 	            }
             
 	            const shadow = bad_element.shadowRoot;
+	            if(shadow == null){
+	                return;
+	            }
 	            //console.log('shadow: ', shadow);
             
 	            const value_element = shadow.querySelector('[id^="value-"]');
@@ -1829,26 +1628,32 @@
 	    messageAreaCallback(mutations) {        
         
 	        function upgrade(){
-	            //setTimeout(function(){ 
 	            window.setTimeout(() => { 
-	                const message_array = document.getElementById('message-area').innerText.split(":", 3);
-	                //console.log("candle theme: message-area changed: innerText as split array: ", message_array);
-	                if(message_array.length > 2){
-	                    var upgraded_message = "";
-	                    if(message_array[0].endsWith('Adapter')){
-	                        message_array[0] = message_array[0].replace("Adapter", "");
-	                    }
-                    
-	                    //if( document.body.classList.contains('developer') ){
-	                    upgraded_message = '<span class="candle-theme-message-addon">' + message_array[0] + '</span>';
-	                    //}
-	                    upgraded_message += '<span class="candle-theme-message-device">' + message_array[1] + '</span>';
-	                    upgraded_message += '<span class="candle-theme-message-message">' + message_array[2] + '</span>';
-                    
-	                    //console.log(upgraded_message);
-	                    document.getElementById('message-area').innerHTML = upgraded_message;
+	                const message_area = document.getElementById('message-area');
+	                if(message_area == null || message_area.querySelector('.candle-theme-message-addon') != null){
+	                    return; // already upgraded
 	                }
-            
+	                const message_text = message_area.innerText;
+	                const first_colon = message_text.indexOf(':');
+	                const second_colon = first_colon == -1 ? -1 : message_text.indexOf(':', first_colon + 1);
+	                if(second_colon != -1){
+	                    let addon_name = message_text.substring(0, first_colon);
+	                    if(addon_name.endsWith('Adapter')){
+	                        addon_name = addon_name.slice(0, -('Adapter'.length));
+	                    }
+	                    const message_parts = [
+	                        ['addon', addon_name],
+	                        ['device', message_text.substring(first_colon + 1, second_colon)],
+	                        ['message', message_text.substring(second_colon + 1)], // keeps any further colons, e.g. in times or URLs
+	                    ];
+	                    message_area.textContent = '';
+	                    for (const [part_class, part_text] of message_parts){
+	                        const span = document.createElement('span');
+	                        span.className = 'candle-theme-message-' + part_class;
+	                        span.textContent = part_text;
+	                        message_area.appendChild(span);
+	                    }
+	                }
 	            }, 10);
 	        }
         
@@ -2216,7 +2021,7 @@
 	            if(this.things[t].href.endsWith('/' + combo.thing)){
 	                //const thing_id = this.things[t].href.split('/').pop();
 	                //console.log("found a thing id that is in the logs too: ", thing_id);
-	                if(this.things[t].title != 'undefined'){
+	                if(typeof this.things[t].title != 'undefined' && typeof this.things[t]['properties'] != 'undefined'){
 	                    if(typeof this.things[t]['properties'][combo.property] != 'undefined'){
 	                        if(typeof this.things[t]['properties'][combo.property]['title'] != 'undefined'){
 	                            return this.things[t].title + ' ' + this.things[t]['properties'][combo.property]['title'];
@@ -2262,7 +2067,7 @@
 	                if(this.things[t].href.endsWith('/' + this.api_logs[i].thing)){
 	                    const thing_id = this.things[t].href.split('/').pop();
 	                    //console.log("found a thing id that is in the logs too: ", thing_id);
-	                    if(this.things[t].title != 'undefined'){
+	                    if(typeof this.things[t].title == 'string'){
 	                        //console.log("found a thing title that is in the log: ", this.things[t].title);
                         
 	                        const dashed_title = this.things[t].title.replace(/\s/g , "-"); //.replace(/-/g, ' ');
@@ -2333,7 +2138,7 @@
 	            }
 	            else{
 	                console.error("getting log combo the old fashioned way");
-	                const ids_dict = log_name_to_ids(selected_log.name);
+	                const ids_dict = this.log_name_to_ids(selected_log.name);
 	                if(ids_dict != null){
 	                    selected_log_names.push(ids_dict);
 	                }
@@ -2457,7 +2262,7 @@
 	                    new_collection_array.push(collection_combo);
 	                }
 	                else{
-	                    console.warn("upgrade collections: not adding improved combo because log_name_to_ids returned null for: ", old_collections[oc]);
+	                    console.warn("upgrade collections: not adding improved combo because log_name_to_ids returned null for: ", old_collection[oc]);
 	                }
 	            }
 	            if(new_collection_array.length > 0){
@@ -2518,8 +2323,14 @@
 	                    //for(let k= 0; k < keys.length; k++){
 	                    // get first dict item's first array item. If it's a string, then it's old fashioned collections data.
 	                    if(typeof body.collections[ keys[0] ][0] == "string" ){
-	                        console.warn("Candle theme: OLD FASHIONED COLLECTIONS DATA SPOTTED. WILL ATTEMPT UPGRADE.");
-	                        this.upgrade_collections_data(body.collections);
+	                        if(typeof this.things != 'undefined' && typeof this.api_logs != 'undefined'){
+	                            console.warn("Candle theme: OLD FASHIONED COLLECTIONS DATA SPOTTED. WILL ATTEMPT UPGRADE.");
+	                            this.upgrade_collections_data(body.collections);
+	                        }
+	                        else{
+	                            // Too early to translate log names into ids. Don't upgrade (and save) now, or the old collections would be lost.
+	                            this.log_collections = body.collections;
+	                        }
 	                    }
 	                    else{
 	                        //console.log("collections data already upgraded");
@@ -2696,8 +2507,13 @@
 
 	    // This takes yet another approach, comparing the href in each log container with href's from the selected device.
 	    // Downside is that this doesn't also check the filter checkboxes.
-	    filter_logs_by_device(device_id){
-	        console.log("in filter logs by device. Device ID: " + device_id);
+	    filter_logs_by_device(device_id, attempt=0){
+	        if(this.debug){
+	            console.log("candle theme debug: in filter logs by device. Device ID: " + device_id);
+	        }
+	        if(typeof this.api_logs == 'undefined' || this.api_logs == null){
+	            return; // logs list not loaded (yet)
+	        }
 	        //console.log(this.api_logs);
         
 	        var properties_to_show = [];
@@ -2712,16 +2528,10 @@
 	        const log_elements = document.getElementsByClassName('logs-log-container');
 	        //console.log("log_elements: ", log_elements);
         
-	        if(log_elements == null){
-	            setTimeout(() => {
-	                this.filter_logs_by_device(device_id);
-	            }, 100);
-	            return;
-	        }
-	        if(log_elements.length < this.api_logs.length){
+	        if(log_elements.length < this.api_logs.length && attempt <= 50){
 	            //console.log('Logs are not ALL there yet');
 	            setTimeout(() => {
-	                this.filter_logs_by_device(device_id);
+	                this.filter_logs_by_device(device_id, attempt + 1);
 	            }, 100);
 	            return;
 	        }
@@ -2843,6 +2653,10 @@
 			);
 
 			for (const thermostat of thermostats) {
+				const thermostat_shadow = thermostat.shadowRoot;
+				if (thermostat_shadow == null || thermostat_shadow.querySelector('.webthing-number-property-contents') == null) {
+					continue; // not rendered yet, try again on a later mutation
+				}
 				if (!thermostat.classList.contains('extra-thermostat-buttons')) {
 					thermostat.classList.add('extra-thermostat-buttons');
 
@@ -3161,7 +2975,7 @@
 				// Reset which button is highlighted
 				const all_things_filter_button_els = things_filter_buttons_container.children;
 				for (var ix=0; ix < all_things_filter_button_els.length; ix++) {
-					if(all_things_filter_button_els.textContent == 'all'){
+					if(all_things_filter_button_els[ix].textContent == 'all'){
 						all_things_filter_button_els[ix].classList.add('candle-theme-things-filter-button-active');
 					}
 					else{
@@ -3289,13 +3103,13 @@
 	
     
 	
-		filter_rules_overview(code){
+		filter_rules_overview(code, key){
 			if( (code >= 48 && code <= 57) || (code >= 65 && code <= 90) ){ // a-z and 0-9 // technically there are no buttons between 57 and 65
 				let rule_items = document.querySelectorAll("#rules > .rule");
 			    for (var i = 0; i < rule_items.length; ++i) {
 			    	const rule_title = rule_items[i].getElementsByTagName('h3')[0].innerText.toLowerCase();
 				
-					if( event.key == rule_title.charAt(0) ){
+					if( typeof key == 'string' && key.toLowerCase() == rule_title.charAt(0) ){
 						//console.log("rule_title: ", rule_title);
 						rule_items[i].scrollIntoView();
 						break;
@@ -3306,7 +3120,7 @@
     
     
 	    // Press letter on the keyboard and it will filter the rule parts
-	    filter_rule_parts_list(code){
+	    filter_rule_parts_list(code, key){
         
 	        //console.log("in filter_rule_parts_list. key code: ", code);
 	        //console.log('document.activeElement.tagName: ', document.activeElement.tagName);
@@ -3328,7 +3142,7 @@
 	                const p_text = parts[i].getElementsByTagName('p')[0].innerText.toLowerCase();
 	                //console.log("p_text: " + p_text);
 	                //console.log(event.key + " =?= " + p_text.charAt(0));
-	                if( event.key != p_text.charAt(0) ){
+	                if( typeof key != 'string' || key.toLowerCase() != p_text.charAt(0) ){
 	                    parts[i].style.display = 'none';
 	                }
 	                else{

@@ -50,22 +50,42 @@ class CandleThemeAPIHandler(APIHandler):
         if os.path.isfile('/boot/exhibit_mode.txt'):
             self.exhibit_mode = True
             
+        # Intiate extension addon API handler. This has to happen before the persistence path is
+        # determined, since it is what provides self.user_profile. The handler is only registered
+        # with the gateway (add_api_handler) at the end of __init__, once the data is loaded.
+        self.api_handler_initialized = False
+        try:
+            manifest_fname = os.path.join(
+                os.path.dirname(__file__),
+                '..',
+                'manifest.json'
+            )
+
+            with open(manifest_fname, 'rt') as f:
+                manifest = json.load(f)
+
+            APIHandler.__init__(self, manifest['id'])
+            self.api_handler_initialized = True
+            
+        except Exception as e:
+            print("Failed to init UX extension API handler: " + str(e))
+            
         # Paths
         # Get persistent data
+        data_dir = None
         try:
-            self.persistence_file_dir = os.path.join(self.user_profile['dataDir'], self.addon_name)
-            self.persistence_file_path = os.path.join(self.user_profile['dataDir'], self.addon_name, 'persistence.json')
-            if not os.path.isdir(self.persistence_file_dir):
-                os.mkdir(self.persistence_file_dir)
-        except:
-            try:
-                if self.DEBUG:
-                    print("setting persistence file path failed, will try older method.")
-                self.persistence_file_path = os.path.join(os.path.expanduser('~'), '.webthings', 'data', self.addon_name,'persistence.json')
-            except:
-                if self.DEBUG:
-                    print("Double error making persistence file path")
-                self.persistence_file_path = "/home/pi/.webthings/data/" + self.addon_name + "/persistence.json"
+            data_dir = self.user_profile['dataDir']
+        except Exception:
+            webthings_home = os.environ.get('WEBTHINGS_HOME', os.path.join(os.path.expanduser('~'), '.webthings'))
+            data_dir = os.path.join(webthings_home, 'data')
+            print("Could not get data directory from user profile, falling back to: " + str(data_dir))
+            
+        self.persistence_file_dir = os.path.join(data_dir, self.addon_name)
+        self.persistence_file_path = os.path.join(self.persistence_file_dir, 'persistence.json')
+        try:
+            os.makedirs(self.persistence_file_dir, exist_ok=True)
+        except Exception as ex:
+            print("Could not create persistence directory: " + str(ex))
         
         if self.DEBUG:
             print("Current working directory: " + str(os.getcwd()))
@@ -135,28 +155,16 @@ class CandleThemeAPIHandler(APIHandler):
         #    print("no user profile data")
 
             
-        # Intiate extension addon API handler
-        
-        try:
-            manifest_fname = os.path.join(
-                os.path.dirname(__file__),
-                '..',
-                'manifest.json'
-            )
+        # Register the API handler with the gateway, now that the data is ready
+        if self.api_handler_initialized:
+            try:
+                self.manager_proxy.add_api_handler(self)
 
-            with open(manifest_fname, 'rt') as f:
-                manifest = json.load(f)
-
-            APIHandler.__init__(self, manifest['id'])
-            self.manager_proxy.add_api_handler(self)
+                if self.DEBUG:
+                    print("Created new API HANDLER: " + str(self.addon_name))
             
-
-            if self.DEBUG:
-                #print("self.manager_proxy = " + str(self.manager_proxy))
-                print("Created new API HANDLER: " + str(manifest['id']))
-        
-        except Exception as e:
-            print("Failed to init UX extension API handler: " + str(e))
+            except Exception as e:
+                print("Failed to register UX extension API handler: " + str(e))
 
         
 
@@ -164,6 +172,7 @@ class CandleThemeAPIHandler(APIHandler):
     # Read the settings from the add-on settings page
     def add_from_config(self):
         """Attempt to read config data."""
+        config = None
         try:
             database = Database(self.addon_name)
             if not database.open():
@@ -175,6 +184,7 @@ class CandleThemeAPIHandler(APIHandler):
             
         except Exception as ex:
             print("Error! Failed to open settings database: " + str(ex))
+            return
         
         if not config:
             print("Error loading config from database")
@@ -427,7 +437,8 @@ class CandleThemeAPIHandler(APIHandler):
             #        print("Persistence file existed. Will try to save to it.")
 
 
-            json.dump( self.persistent_data, open( self.persistence_file_path, 'w+' ) )
+            with open(self.persistence_file_path, 'w') as f:
+                json.dump(self.persistent_data, f)
             return True
                 
 
